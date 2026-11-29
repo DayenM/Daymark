@@ -369,3 +369,24 @@ fn island_dock_defaults_to_top_centre_and_rejects_bad_values() {
     assert!(set_island_dock(db.connection(), "right", 1.5).is_err());
     assert!(parse_island_dock("top:abc").is_none());
 }
+
+#[test]
+fn deleting_all_tasks_keeps_projects_and_quick_notes() {
+    let mut db = TestDb::new();
+    let project = create_project(db.connection(), "Tetap Ada").unwrap();
+    let notes_before = list_quick_notes(db.connection()).unwrap().len();
+    let mut parent = task("Induk");
+    parent.project_id = Some(project.id.clone());
+    parent.tags = vec!["kerja".into()];
+    let parent = create_task(db.connection_mut(), parent).unwrap();
+    let mut child = task("Anak");
+    child.parent_id = Some(parent.id.clone());
+    create_task(db.connection_mut(), child).unwrap();
+
+    assert_eq!(delete_all_tasks(db.connection_mut()).unwrap(), 2);
+
+    assert!(list_tasks(db.connection()).unwrap().is_empty());
+    assert_eq!(list_projects(db.connection()).unwrap().len(), 1);
+    assert_eq!(list_quick_notes(db.connection()).unwrap().len(), notes_before);
+    assert_eq!(delete_all_tasks(db.connection_mut()).unwrap(), 0);
+}

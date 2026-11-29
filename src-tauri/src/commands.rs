@@ -90,6 +90,11 @@ pub fn delete_task(state: State<'_, DbState>, id: String) -> Result<(), String> 
 }
 
 #[tauri::command]
+pub fn delete_all_tasks(state: State<'_, DbState>) -> Result<usize, String> {
+    with_connection(&state, |connection| db::delete_all_tasks(connection))
+}
+
+#[tauri::command]
 pub fn rollover_task(state: State<'_, DbState>, id: String) -> Result<(), String> {
     with_connection(&state, |connection| db::rollover_task(connection, &id))
 }

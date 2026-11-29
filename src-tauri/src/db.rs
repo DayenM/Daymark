@@ -405,6 +405,22 @@ pub fn delete_task(connection: &Connection, id: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Removes every task (subtasks, task notes, tag links and reminder logs cascade) and the now-unused tags.
+/// Projects, quick notes and settings stay.
+pub fn delete_all_tasks(connection: &mut Connection) -> Result<usize, String> {
+    let transaction = connection
+        .transaction()
+        .map_err(|error| error.to_string())?;
+    let total: usize = transaction
+        .query_row("SELECT COUNT(*) FROM tasks", [], |row| row.get::<_, i64>(0))
+        .map_err(|error| error.to_string())? as usize;
+    transaction
+        .execute_batch("DELETE FROM tasks; DELETE FROM tags;")
+        .map_err(|error| error.to_string())?;
+    transaction.commit().map_err(|error| error.to_string())?;
+    Ok(total)
+}
+
 pub fn set_task_done(connection: &mut Connection, id: &str, done: bool) -> Result<(), String> {
     let transaction = connection
         .transaction()

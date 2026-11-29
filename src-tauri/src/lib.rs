@@ -46,6 +46,7 @@ pub fn run() {
             commands::update_task,
             commands::set_task_done,
             commands::delete_task,
+            commands::delete_all_tasks,
             commands::rollover_task,
             commands::rollover_tasks,
             commands::save_task_note,

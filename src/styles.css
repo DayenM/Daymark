@@ -281,6 +281,9 @@ kbd { min-width: 18px; padding: 2px 4px; border: 1px solid var(--line); border-r
 .text-button { min-height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border: 0; border-radius: 8px; color: var(--text-secondary); background: transparent; cursor: pointer; font-size: 12px; }
 .text-button:hover { background: var(--surface-secondary); }
 .danger-text { color: var(--danger-text, var(--plum)); }
+:root .soft-button.danger-button { color: #fff; border-color: transparent; background: #c4262e; }
+:root .soft-button.danger-button:hover { background: #a81f26; }
+:root .soft-button.danger-button:disabled { opacity: .45; cursor: not-allowed; }
 .icon-button { width: 32px; height: 32px; display: inline-grid; place-items: center; border: 0; border-radius: 9px; color: var(--text-secondary); background: transparent; cursor: pointer; }
 .icon-button:hover { background: var(--surface-secondary); }
 .inline-error { max-width: 1020px; display: flex; align-items: center; justify-content: space-between; margin: -11px auto 18px; padding: 8px 10px 8px 13px; border: 1px solid rgb(var(--coral-rgb) / .55); border-radius: 9px; color: var(--plum); background: rgb(var(--blush-rgb) / .75); font-size: 12px; }

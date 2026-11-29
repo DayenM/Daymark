@@ -358,6 +358,19 @@ function WorkspaceApp() {
     });
   }
 
+  async function deleteAllTasks() {
+    const total = snapshot?.tasks.length ?? 0;
+    const approved = await confirm(`${total} tugas (termasuk yang sudah selesai, subtugas, dan catatan tugas) akan dihapus permanen dan tidak bisa dikembalikan. Project dan Catatan tetap ada.
+
+Belum punya cadangan? Batalkan dulu, lalu klik "Ekspor backup".`, { title: "Hapus semua tugas?", kind: "warning", okLabel: "Hapus semua", cancelLabel: "Batal" });
+    if (!approved) return;
+    await perform(async () => {
+      const count = await invoke<number>("delete_all_tasks");
+      setEditingTask(null);
+      setNotice(`${count} tugas dihapus.`);
+    });
+  }
+
   async function rolloverAll() {
     await perform(() => invoke("rollover_tasks", { ids: overdueTasks.map(task => task.id) }));
   }
@@ -535,7 +548,7 @@ function WorkspaceApp() {
 
           {view === "notes" && <NotesPage notes={snapshot.quickNotes} onCreate={createQuickNote} onUpdate={updateQuickNote} onDelete={deleteQuickNote} />}
 
-          {view === "settings" && <SettingsPage snapshot={snapshot} widgetTransparency={widgetTransparency} appTransparency={appTransparency} onTheme={saveTheme} onFontFamily={saveFontFamily} onTransparency={changeWidgetTransparency} onAppTransparency={changeAppTransparency} onToggleAutoStart={toggleAutoStart} onQuickCapture={() => setQuickCaptureOpen(true)} onExport={() => void exportBackup()} onImport={() => void importBackup()} />}
+          {view === "settings" && <SettingsPage snapshot={snapshot} widgetTransparency={widgetTransparency} appTransparency={appTransparency} onTheme={saveTheme} onFontFamily={saveFontFamily} onTransparency={changeWidgetTransparency} onAppTransparency={changeAppTransparency} onToggleAutoStart={toggleAutoStart} onQuickCapture={() => setQuickCaptureOpen(true)} onExport={() => void exportBackup()} onImport={() => void importBackup()} onDeleteAllTasks={() => void deleteAllTasks()} />}
 
           <footer className="app-footer"><span>Daymark menjaga data tetap lokal.</span><span>Ctrl + Shift + Y <span className="footer-separator">·</span> quick capture</span></footer>
         </main>
@@ -570,7 +583,7 @@ function TaskSection({
   );
 }
 
-function SettingsPage({ snapshot, widgetTransparency, appTransparency, onTheme, onFontFamily, onTransparency, onAppTransparency, onToggleAutoStart, onQuickCapture, onExport, onImport }: {
+function SettingsPage({ snapshot, widgetTransparency, appTransparency, onTheme, onFontFamily, onTransparency, onAppTransparency, onToggleAutoStart, onQuickCapture, onExport, onImport, onDeleteAllTasks }: {
   snapshot: WorkspaceSnapshot;
   widgetTransparency: number;
   appTransparency: number;
@@ -582,6 +595,7 @@ function SettingsPage({ snapshot, widgetTransparency, appTransparency, onTheme, 
   onQuickCapture: () => void;
   onExport: () => void;
   onImport: () => void;
+  onDeleteAllTasks: () => void;
 }) {
   return (
     <div className="settings-page">
@@ -608,6 +622,10 @@ function SettingsPage({ snapshot, widgetTransparency, appTransparency, onTheme, 
       <section className="settings-section settings-card">
         <div className="settings-card-copy"><span className="settings-icon"><Icon name="note" /></span><div><h3>Backup workspace</h3><p>Ekspor salinan JSON atau gabungkan backup dari perangkat lain.</p></div></div>
         <div className="button-pair"><button className="text-button" onClick={onImport}>Impor JSON</button><button className="soft-button" onClick={onExport}>Ekspor backup</button></div>
+      </section>
+      <section className="settings-section settings-card">
+        <div className="settings-card-copy"><span className="settings-icon"><Icon name="trash" /></span><div><h3>Hapus semua tugas</h3><p>{snapshot.tasks.length ? `Menghapus permanen ${snapshot.tasks.length} tugas. Project dan Catatan tidak ikut terhapus.` : "Tidak ada tugas untuk dihapus."}</p></div></div>
+        <button className="soft-button danger-button" onClick={onDeleteAllTasks} disabled={snapshot.tasks.length === 0}>Hapus semua tugas</button>
       </section>
       <UpdateCard />
       <div className="data-location"><span className="local-dot" /><div><strong>Data lokal aktif</strong><p>Database dan catatanmu disimpan di folder AppData pengguna Windows.</p></div></div>
