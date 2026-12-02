@@ -146,6 +146,7 @@ export function TodayWidget() {
         const demo = archive as unknown as Pick<WorkspaceSnapshot, "tasks" | "projects" | "quickNotes">;
         setSnapshot({
           ...demo,
+          goals: [],
           theme: "glass_dark",
           fontFamily: "segoe-ui",
           widgetTransparency: 0,
@@ -943,6 +944,17 @@ export function TodayWidget() {
 
           {panelMode === "calendar" ? <PanelCalendar
             tasks={snapshot?.tasks ?? []}
+            goals={snapshot?.goals ?? []}
+            onGoalAction={async (command, args) => {
+              if (previewMode) return;
+              try {
+                await invoke(command, args);
+                await refresh();
+                notifyWorkspaceMutation();
+              } catch (value) {
+                setError(errorMessage(value));
+              }
+            }}
             selectedDate={calendarDate}
             today={today}
             onSelectDate={setCalendarDate}

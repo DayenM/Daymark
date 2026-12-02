@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::{
     db,
-    models::{BackupArchive, NewQuickNote, NewTask, QuickNote, Task, WorkspaceSnapshot},
+    models::{BackupArchive, MonthlyGoal, NewQuickNote, NewTask, QuickNote, Task, WorkspaceSnapshot},
 };
 
 #[derive(Clone)]
@@ -87,6 +87,36 @@ pub fn set_task_done(state: State<'_, DbState>, id: String, done: bool) -> Resul
 #[tauri::command]
 pub fn delete_task(state: State<'_, DbState>, id: String) -> Result<(), String> {
     with_connection(&state, |connection| db::delete_task(connection, &id))
+}
+
+#[tauri::command]
+pub fn create_goal(
+    state: State<'_, DbState>,
+    month: String,
+    title: String,
+    target: Option<u32>,
+) -> Result<MonthlyGoal, String> {
+    with_connection(&state, |connection| db::create_goal(connection, &month, &title, target))
+}
+
+#[tauri::command]
+pub fn set_goal_done(state: State<'_, DbState>, id: String, done: bool) -> Result<(), String> {
+    with_connection(&state, |connection| db::set_goal_done(connection, &id, done))
+}
+
+#[tauri::command]
+pub fn set_goal_progress(state: State<'_, DbState>, id: String, progress: u32) -> Result<(), String> {
+    with_connection(&state, |connection| db::set_goal_progress(connection, &id, progress))
+}
+
+#[tauri::command]
+pub fn delete_goal(state: State<'_, DbState>, id: String) -> Result<(), String> {
+    with_connection(&state, |connection| db::delete_goal(connection, &id))
+}
+
+#[tauri::command]
+pub fn carry_goals(state: State<'_, DbState>, from: String, to: String) -> Result<usize, String> {
+    with_connection(&state, |connection| db::carry_goals(connection, &from, &to))
 }
 
 #[tauri::command]

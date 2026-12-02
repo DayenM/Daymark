@@ -1,7 +1,8 @@
 import { useMemo, useState, type CSSProperties, type FormEvent } from "react";
-import type { Task } from "../types";
+import type { MonthlyGoal, Task } from "../types";
 import { calendarGridDays, dayKey, groupTasksByDay, shiftCalendarMonth } from "../calendar";
 import { Icon } from "./Icon";
+import { GoalsControl, monthKey, type GoalAction } from "./GoalsControl";
 
 const weekdays = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const MIN_SCALE = .6;
@@ -32,7 +33,7 @@ function byDayOrder(left: Task, right: Task) {
 }
 
 // Read-at-a-glance month board: every task of every day is visible without clicking.
-export function CalendarPage({ tasks, onToggle, onEdit, onCreate }: { tasks: Task[]; onToggle: (task: Task) => void; onEdit: (task: Task) => void; onCreate: (title: string, due: string) => Promise<void> }) {
+export function CalendarPage({ tasks, goals, onGoalAction, onToggle, onEdit, onCreate }: { tasks: Task[]; goals: MonthlyGoal[]; onGoalAction: GoalAction; onToggle: (task: Task) => void; onEdit: (task: Task) => void; onCreate: (title: string, due: string) => Promise<void> }) {
   const today = dayKey(new Date());
   const [month, setMonth] = useState(() => new Date());
   const [scale, setScale] = useState(savedScale);
@@ -73,7 +74,10 @@ export function CalendarPage({ tasks, onToggle, onEdit, onCreate }: { tasks: Tas
   return (
     <section className="calendar-board glass-panel" style={{ "--cal-scale": scale } as CSSProperties}>
       <header className="calendar-board-header">
-        <h2>{monthLabel}</h2>
+        <div className="calendar-title-row">
+          <h2>{monthLabel}</h2>
+          <GoalsControl goals={goals} month={monthKey(month)} onAction={onGoalAction} />
+        </div>
         <div className="calendar-board-nav">
           <div className="calendar-zoom" role="group" aria-label="Ukuran tampilan kalender" title="Ukuran tampilan kalender: geser bebas, perkecil untuk melihat lebih banyak, perbesar agar tulisan lebih mudah dibaca">
             <span className="calendar-zoom-label">Ukuran</span>

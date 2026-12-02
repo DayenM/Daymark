@@ -5,11 +5,14 @@ use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use uuid::Uuid;
 
 use crate::models::{
-    BackupArchive, NewQuickNote, NewTask, Project, QuickNote, RecurrenceRule, Task,
+    BackupArchive, MonthlyGoal, NewQuickNote, NewTask, Project, QuickNote, RecurrenceRule, Task,
     WorkspaceSnapshot,
 };
 
-const INITIAL_MIGRATION: &str = include_str!("../migrations/0001_initial.sql");
+const MIGRATIONS: [(i64, &str); 2] = [
+    (1, include_str!("../migrations/0001_initial.sql")),
+    (2, include_str!("../migrations/0002_monthly_goals.sql")),
+];
 
 pub fn open(path: &Path) -> Result<Connection, String> {
     if let Some(parent) = path.parent() {
@@ -29,24 +32,27 @@ pub fn open(path: &Path) -> Result<Connection, String> {
         .execute_batch("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);")
         .map_err(|error| error.to_string())?;
 
-    let applied: bool = connection
-        .query_row(
-            "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = 1)",
-            [],
-            |row| row.get(0),
-        )
-        .map_err(|error| error.to_string())?;
-    if !applied {
+    for (version, sql) in MIGRATIONS {
+        let applied: bool = connection
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = ?1)",
+                [version],
+                |row| row.get(0),
+            )
+            .map_err(|error| error.to_string())?;
+        if applied {
+            continue;
+        }
         let transaction = connection
             .unchecked_transaction()
             .map_err(|error| error.to_string())?;
         transaction
-            .execute_batch(INITIAL_MIGRATION)
+            .execute_batch(sql)
             .map_err(|error| error.to_string())?;
         transaction
             .execute(
-                "INSERT INTO schema_migrations(version, applied_at) VALUES (1, ?1)",
-                [now_utc()],
+                "INSERT INTO schema_migrations(version, applied_at) VALUES (?1, ?2)",
+                params![version, now_utc()],
             )
             .map_err(|error| error.to_string())?;
         transaction.commit().map_err(|error| error.to_string())?;
@@ -98,6 +104,7 @@ pub fn load_workspace(connection: &Connection) -> Result<WorkspaceSnapshot, Stri
 
     Ok(WorkspaceSnapshot {
         tasks: list_tasks(connection)?,
+        goals: list_goals(connection)?,
         projects: list_projects(connection)?,
         quick_notes: list_quick_notes(connection)?,
         theme,
@@ -831,6 +838,7 @@ pub fn export_archive(connection: &Connection) -> Result<BackupArchive, String> 
         projects: list_projects(connection)?,
         tasks: list_tasks(connection)?,
         quick_notes: list_quick_notes(connection)?,
+        goals: list_goals(connection)?,
     })
 }
 
@@ -844,6 +852,7 @@ pub fn import_archive(
     if archive.tasks.len() > 50_000
         || archive.projects.len() > 2_000
         || archive.quick_notes.len() > 10_000
+        || archive.goals.len() > 5_000
     {
         return Err("File backup melewati batas jumlah data.".into());
     }
@@ -1053,8 +1062,164 @@ pub fn import_archive(
             )
             .map_err(|error| error.to_string())?;
     }
+    for goal in &archive.goals {
+        let (title, target) = validate_goal(&goal.month, &goal.title, goal.target)?;
+        let progress = target.map_or(0, |target| goal.progress.min(target));
+        insert_goal(&transaction, &goal.month, &title, target, progress, goal.done)?;
+    }
     transaction.commit().map_err(|error| error.to_string())?;
-    Ok(archive.tasks.len() + archive.quick_notes.len())
+    Ok(archive.tasks.len() + archive.quick_notes.len() + archive.goals.len())
+}
+
+pub fn list_goals(connection: &Connection) -> Result<Vec<MonthlyGoal>, String> {
+    let mut statement = connection
+        .prepare(
+            "SELECT id, month, title, done, target, progress FROM monthly_goals
+             ORDER BY month, created_at, rowid",
+        )
+        .map_err(|error| error.to_string())?;
+    let rows = statement
+        .query_map([], |row| {
+            Ok(MonthlyGoal {
+                id: row.get(0)?,
+                month: row.get(1)?,
+                title: row.get(2)?,
+                done: row.get(3)?,
+                target: row.get(4)?,
+                progress: row.get(5)?,
+            })
+        })
+        .map_err(|error| error.to_string())?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|error| error.to_string())
+}
+
+/// Checks month (`YYYY-MM`), title (1..=120 chars) and target (1..=999); returns the trimmed title.
+fn validate_goal(month: &str, title: &str, target: Option<u32>) -> Result<(String, Option<u32>), String> {
+    let valid_month = month.len() == 7
+        && NaiveDate::parse_from_str(&format!("{month}-01"), "%Y-%m-%d").is_ok();
+    if !valid_month {
+        return Err("Bulan goal tidak valid.".into());
+    }
+    let title = title.trim();
+    if title.is_empty() || title.chars().count() > 120 {
+        return Err("Judul goal harus berisi 1–120 karakter.".into());
+    }
+    if target.is_some_and(|value| !(1..=999).contains(&value)) {
+        return Err("Target goal harus antara 1 dan 999.".into());
+    }
+    Ok((title.to_owned(), target))
+}
+
+fn insert_goal(
+    connection: &Connection,
+    month: &str,
+    title: &str,
+    target: Option<u32>,
+    progress: u32,
+    done: bool,
+) -> Result<MonthlyGoal, String> {
+    let goal = MonthlyGoal {
+        id: Uuid::new_v4().to_string(),
+        month: month.to_owned(),
+        title: title.to_owned(),
+        done: done || target.is_some_and(|target| progress >= target),
+        target,
+        progress,
+    };
+    let now = now_utc();
+    connection
+        .execute(
+            "INSERT INTO monthly_goals(id, month, title, done, target, progress, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
+            params![goal.id, goal.month, goal.title, goal.done, goal.target, goal.progress, now],
+        )
+        .map_err(|error| error.to_string())?;
+    Ok(goal)
+}
+
+pub fn create_goal(
+    connection: &Connection,
+    month: &str,
+    title: &str,
+    target: Option<u32>,
+) -> Result<MonthlyGoal, String> {
+    let (title, target) = validate_goal(month, title, target)?;
+    insert_goal(connection, month, &title, target, 0, false)
+}
+
+/// Marks a goal done or not; a counted goal jumps to its target when done and back to 0 when reopened.
+pub fn set_goal_done(connection: &Connection, id: &str, done: bool) -> Result<(), String> {
+    let changed = connection
+        .execute(
+            "UPDATE monthly_goals SET done = ?1,
+                 progress = CASE WHEN target IS NULL THEN 0 WHEN ?1 THEN target ELSE 0 END,
+                 updated_at = ?2
+             WHERE id = ?3",
+            params![done, now_utc(), id],
+        )
+        .map_err(|error| error.to_string())?;
+    if changed == 0 {
+        return Err("Goal tidak ditemukan.".into());
+    }
+    Ok(())
+}
+
+/// Sets progress for a counted goal, clamped to 0..=target; reaching the target marks it done.
+pub fn set_goal_progress(connection: &Connection, id: &str, progress: u32) -> Result<(), String> {
+    let changed = connection
+        .execute(
+            "UPDATE monthly_goals SET progress = MIN(?1, target), done = (MIN(?1, target) >= target),
+                 updated_at = ?2
+             WHERE id = ?3 AND target IS NOT NULL",
+            params![progress, now_utc(), id],
+        )
+        .map_err(|error| error.to_string())?;
+    if changed == 0 {
+        return Err("Goal bertarget tidak ditemukan.".into());
+    }
+    Ok(())
+}
+
+pub fn delete_goal(connection: &Connection, id: &str) -> Result<(), String> {
+    let deleted = connection
+        .execute("DELETE FROM monthly_goals WHERE id = ?1", [id])
+        .map_err(|error| error.to_string())?;
+    if deleted == 0 {
+        return Err("Goal tidak ditemukan.".into());
+    }
+    Ok(())
+}
+
+/// Copies unfinished goals of `from` into `to`, keeping progress and skipping titles already there.
+pub fn carry_goals(connection: &mut Connection, from: &str, to: &str) -> Result<usize, String> {
+    validate_goal(from, "-", None)?;
+    validate_goal(to, "-", None)?;
+    if from == to {
+        return Err("Bulan tujuan harus berbeda.".into());
+    }
+    let transaction = connection
+        .transaction()
+        .map_err(|error| error.to_string())?;
+    let pending: Vec<MonthlyGoal> = list_goals(&transaction)?
+        .into_iter()
+        .filter(|goal| goal.month == from && !goal.done)
+        .collect();
+    let existing: std::collections::HashSet<String> = list_goals(&transaction)?
+        .into_iter()
+        .filter(|goal| goal.month == to)
+        .map(|goal| goal.title.to_lowercase())
+        .collect();
+    let mut carried = 0;
+    for goal in pending {
+        if existing.contains(&goal.title.to_lowercase()) {
+            continue;
+        }
+        insert_goal(&transaction, to, &goal.title, goal.target, goal.progress, false)?;
+        carried += 1;
+    }
+    transaction.commit().map_err(|error| error.to_string())?;
+    Ok(carried)
 }
 
 pub fn due_reminders(

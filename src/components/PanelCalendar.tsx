@@ -1,13 +1,16 @@
 import { useMemo } from "react";
-import type { Task } from "../types";
+import type { MonthlyGoal, Task } from "../types";
 import { calendarGridDays, dayKey, groupTasksByDay, shiftCalendarMonth } from "../calendar";
 import { Icon } from "./Icon";
+import { GoalsControl, monthKey, type GoalAction } from "./GoalsControl";
 
 const weekdays = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const priorityOrder: Record<Task["priority"], number> = { urgent: 0, high: 1, normal: 2, low: 3 };
 
 type PanelCalendarProps = {
   tasks: Task[];
+  goals: MonthlyGoal[];
+  onGoalAction: GoalAction;
   selectedDate: Date;
   today: string;
   onSelectDate: (date: Date) => void;
@@ -15,7 +18,7 @@ type PanelCalendarProps = {
   onCompleteTask: (task: Task) => void;
 };
 
-export function PanelCalendar({ tasks, selectedDate, today, onSelectDate, onEditTask, onCompleteTask }: PanelCalendarProps) {
+export function PanelCalendar({ tasks, goals, onGoalAction, selectedDate, today, onSelectDate, onEditTask, onCompleteTask }: PanelCalendarProps) {
   const tasksByDay = useMemo(() => {
     const grouped = groupTasksByDay(tasks);
     for (const dayTasks of grouped.values()) {
@@ -69,6 +72,7 @@ export function PanelCalendar({ tasks, selectedDate, today, onSelectDate, onEdit
       <div className="widget-calendar-month">
         <header className="widget-calendar-month-heading">
           <strong>{monthLabel}</strong>
+          <GoalsControl goals={goals} month={monthKey(selectedDate)} onAction={onGoalAction} compact />
           <div>
             {selectedKey !== today && <button className="widget-calendar-today" onClick={() => onSelectDate(new Date())} title="Kembali ke hari ini">Hari ini</button>}
             <button onClick={() => onSelectDate(shiftCalendarMonth(selectedDate, -1))} aria-label="Bulan sebelumnya" title="Bulan sebelumnya">

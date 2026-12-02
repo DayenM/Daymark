@@ -43,8 +43,22 @@ pub struct QuickNote {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct MonthlyGoal {
+    pub id: String,
+    /// Local month the goal belongs to, as `YYYY-MM`.
+    pub month: String,
+    pub title: String,
+    pub done: bool,
+    /// Optional count to reach (1..=999); `None` means a plain checklist goal.
+    pub target: Option<u32>,
+    pub progress: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct WorkspaceSnapshot {
     pub tasks: Vec<Task>,
+    pub goals: Vec<MonthlyGoal>,
     pub projects: Vec<Project>,
     pub quick_notes: Vec<QuickNote>,
     pub theme: String,
@@ -100,4 +114,7 @@ pub struct BackupArchive {
     pub projects: Vec<Project>,
     pub tasks: Vec<Task>,
     pub quick_notes: Vec<QuickNote>,
+    /// Absent in backups made before goals existed.
+    #[serde(default)]
+    pub goals: Vec<MonthlyGoal>,
 }

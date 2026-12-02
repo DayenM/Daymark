@@ -390,3 +390,59 @@ fn deleting_all_tasks_keeps_projects_and_quick_notes() {
     assert_eq!(list_quick_notes(db.connection()).unwrap().len(), notes_before);
     assert_eq!(delete_all_tasks(db.connection_mut()).unwrap(), 0);
 }
+
+#[test]
+fn monthly_goals_validate_track_progress_and_carry_over() {
+    let mut db = TestDb::new();
+    assert!(create_goal(db.connection(), "2026-13", "Lari", None).is_err());
+    assert!(create_goal(db.connection(), "2026-12", "   ", None).is_err());
+    assert!(create_goal(db.connection(), "2026-12", "Baca", Some(0)).is_err());
+
+    let read = create_goal(db.connection(), "2026-12", " Baca 4 buku ", Some(4)).unwrap();
+    assert_eq!(read.title, "Baca 4 buku");
+    let run = create_goal(db.connection(), "2026-12", "Lari pagi", None).unwrap();
+
+    set_goal_progress(db.connection(), &read.id, 9).unwrap();
+    let goals = list_goals(db.connection()).unwrap();
+    let saved = goals.iter().find(|goal| goal.id == read.id).unwrap();
+    assert_eq!((saved.progress, saved.done), (4, true));
+    set_goal_done(db.connection(), &read.id, false).unwrap();
+    set_goal_progress(db.connection(), &read.id, 2).unwrap();
+    assert!(set_goal_progress(db.connection(), &run.id, 1).is_err());
+
+    create_goal(db.connection(), "2027-01", "lari PAGI", None).unwrap();
+    assert_eq!(carry_goals(db.connection_mut(), "2026-12", "2027-01").unwrap(), 1);
+    let january: Vec<_> = list_goals(db.connection())
+        .unwrap()
+        .into_iter()
+        .filter(|goal| goal.month == "2027-01")
+        .collect();
+    assert_eq!(january.len(), 2);
+    let carried = january.iter().find(|goal| goal.title == "Baca 4 buku").unwrap();
+    assert_eq!((carried.progress, carried.target, carried.done), (2, Some(4), false));
+
+    delete_all_tasks(db.connection_mut()).unwrap();
+    assert_eq!(list_goals(db.connection()).unwrap().len(), 4);
+    delete_goal(db.connection(), &run.id).unwrap();
+    assert!(delete_goal(db.connection(), &run.id).is_err());
+}
+
+#[test]
+fn backup_round_trip_keeps_goals_and_accepts_old_archives() {
+    let mut db = TestDb::new();
+    let goal = create_goal(db.connection(), "2026-12", "Hemat", Some(3)).unwrap();
+    set_goal_progress(db.connection(), &goal.id, 1).unwrap();
+    let archive = export_archive(db.connection()).unwrap();
+    assert_eq!(archive.goals.len(), 1);
+
+    let mut restored = TestDb::new();
+    import_archive(restored.connection_mut(), archive).unwrap();
+    let goals = list_goals(restored.connection()).unwrap();
+    assert_eq!((goals[0].title.as_str(), goals[0].progress), ("Hemat", 1));
+
+    let legacy: BackupArchive = serde_json::from_str(
+        r#"{"schemaVersion":1,"exportedAt":"2026-01-01T00:00:00Z","projects":[],"tasks":[],"quickNotes":[]}"#,
+    )
+    .unwrap();
+    assert!(legacy.goals.is_empty());
+}

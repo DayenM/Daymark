@@ -33,8 +33,18 @@ export type QuickNote = {
   updatedAt: string;
 };
 
+export type MonthlyGoal = {
+  id: string;
+  month: string;
+  title: string;
+  done: boolean;
+  target: number | null;
+  progress: number;
+};
+
 export type WorkspaceSnapshot = {
   tasks: Task[];
+  goals: MonthlyGoal[];
   projects: Project[];
   quickNotes: QuickNote[];
   theme: Theme;
