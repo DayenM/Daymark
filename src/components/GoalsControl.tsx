@@ -69,7 +69,7 @@ export function GoalsControl({ goals, month, onAction, compact = false }: {
     setTarget("");
   }
 
-  const pillLabel = lead && !compact ? `${lead.title}${lead.target ? ` · ${lead.progress}/${lead.target}` : ""}` : "Goals";
+  const pillLabel = lead ? `${lead.title}${lead.target ? ` · ${lead.progress}/${lead.target}` : ""}` : "Goals";
 
   return (
     <div className={`goals-control${compact ? " compact" : ""}`} ref={rootRef}>
