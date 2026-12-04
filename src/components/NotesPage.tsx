@@ -18,11 +18,10 @@ export function NotesPage({ notes, onCreate, onUpdate, onDelete }: {
 
   return (
     <div className="notes-page">
-      <section className="notes-intro"><div><p className="eyebrow">Catatan cepat</p><h2>Simpan hal yang ingin tetap dekat.</h2><p>Catatan tersimpan lokal. Sematkan yang ingin muncul di briefing.</p></div><span className="notes-count">{notes.length.toString().padStart(2, "0")} catatan</span></section>
+      <section className="notes-intro"><div><h2>Simpan hal yang ingin tetap dekat.</h2><p>Catatan tersimpan lokal. Sematkan yang ingin muncul di briefing.</p></div><span className="notes-count">{notes.length} catatan</span></section>
       <form className="note-create glass-panel" onSubmit={submit}>
-        <span className="note-composer-icon"><Icon name="note" size={18} /></span>
-        <span className="note-composer-copy"><strong>Catatan baru</strong><small>Mulai dari judul; isi bisa kamu lengkapi setelahnya.</small></span>
-        <input className="note-create-input" value={title} onChange={event => setTitle(event.target.value)} placeholder="Apa yang ingin kamu simpan?" maxLength={120} aria-label="Judul catatan baru" />
+        <label className="note-composer-copy" htmlFor="note-create-input"><strong>Catatan baru</strong><small>Mulai dari judul, isinya bisa dilengkapi nanti.</small></label>
+        <input id="note-create-input" className="note-create-input" value={title} onChange={event => setTitle(event.target.value)} placeholder="Apa yang ingin kamu simpan?" maxLength={120} />
         <button className="primary-button" disabled={!title.trim()}><Icon name="plus" size={14} />Buat catatan</button>
       </form>
       {notes.length === 0 ? <div className="notes-empty"><span><Icon name="note" size={23} /></span><h3>Belum ada catatan.</h3><p>Buat catatan kecil untuk hal yang ingin kamu simpan.</p></div> : <div className="note-grid">{notes.map(note => <NoteCard key={note.id} note={note} onUpdate={onUpdate} onDelete={onDelete} />)}</div>}

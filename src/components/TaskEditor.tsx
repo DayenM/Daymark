@@ -95,10 +95,13 @@ export function TaskEditor({
   }
 
   return (
-    <div className="modal-scrim" role="presentation" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+    <div className="modal-scrim" role="presentation" onMouseDown={event => event.target === event.currentTarget && onClose()} onKeyDown={event => {
+      // An open date popover owns Escape; close the editor only when nothing inside is expanded.
+      if (event.key === "Escape" && !(event.target as Element).closest(".datetime-picker.is-open")) onClose();
+    }}>
       <section className="task-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="task-editor-title">
         <header className="modal-header">
-          <div><p className="eyebrow">Ruang tugas</p><h2 id="task-editor-title">{task ? "Detail tugas" : "Tugas baru"}</h2></div>
+          <h2 id="task-editor-title">{task ? "Detail tugas" : "Tugas baru"}</h2>
           <button className="icon-button" onClick={onClose} aria-label="Tutup detail"><Icon name="close" /></button>
         </header>
         <form onSubmit={submit} autoComplete="off">

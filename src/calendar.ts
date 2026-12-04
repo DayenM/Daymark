@@ -29,11 +29,3 @@ export function shiftCalendarMonth(date: Date, offset: number) {
   const lastDay = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
   return new Date(targetMonth.getFullYear(), targetMonth.getMonth(), Math.min(date.getDate(), lastDay));
 }
-
-export function isoWeekNumber(date: Date) {
-  const weekDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const weekday = weekDate.getUTCDay() || 7;
-  weekDate.setUTCDate(weekDate.getUTCDate() + 4 - weekday);
-  const yearStart = new Date(Date.UTC(weekDate.getUTCFullYear(), 0, 1));
-  return Math.ceil(((weekDate.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-}

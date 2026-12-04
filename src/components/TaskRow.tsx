@@ -34,22 +34,22 @@ export function TaskRow({
   const [expanded, setExpanded] = useState(false);
   return (
     <div className={`task-stack ${task.status === "done" ? "is-done" : ""}`}>
-      <article className={`task-row ${overdue ? "is-overdue" : ""}`}>
+      <article className={`task-row priority-${task.priority}${overdue ? " is-overdue" : ""}`}>
         <button
           className={`task-check ${task.status === "done" ? "checked" : ""}`}
           aria-label={`${task.status === "done" ? "Tandai belum selesai" : "Selesaikan"}: ${task.title}`}
           aria-pressed={task.status === "done"}
           onClick={() => onToggle(task)}
         >
-          {task.status === "done" && <Icon name="check" size={14} />}
+          {task.status === "done" && <Icon name="check" size={13} />}
         </button>
-        <span className={`priority-mark priority-${task.priority}`} aria-hidden="true" />
         <div className="task-copy">
           <button className="task-title" onClick={() => onEdit(task)}>{task.title}</button>
           <div className="task-meta">
             {task.dueAt && <span><Icon name="clock" size={13} />{timeLabel(task.dueAt)}</span>}
             {task.recurrenceRule && <span><Icon name="repeat" size={13} />Berulang</span>}
-            <span className={`priority-label priority-label-${task.priority}`}>{priorityLabel[task.priority]}</span>
+            {/* Normal is the default, so only a deviation earns a label. */}
+            {task.priority !== "normal" && <span className={`priority-label priority-label-${task.priority}`}>{priorityLabel[task.priority]}</span>}
             {task.tags.slice(0, 3).map(tag => <span className="tag-chip" key={tag}>{tag}</span>)}
           </div>
         </div>
@@ -61,7 +61,7 @@ export function TaskRow({
         )}
         {overdue && onRollover && <button className="rollover-link" onClick={() => onRollover(task)}>Hari ini</button>}
         <button className="icon-button task-edit" aria-label={`Detail ${task.title}`} onClick={() => onEdit(task)}>
-          <Icon name="arrow" size={16} />
+          <Icon name="chevron" size={16} />
         </button>
       </article>
       {expanded && children.map(child => (

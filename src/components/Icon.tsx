@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 
 export type IconName =
   | "sun" | "calendar" | "inbox" | "folder" | "note" | "settings"
-  | "plus" | "chevron" | "check" | "close" | "search" | "pin"
-  | "clock" | "repeat" | "arrow" | "trash" | "spark" | "menu"
+  | "plus" | "chevron" | "check" | "close" | "pin"
+  | "clock" | "repeat" | "arrow" | "trash" | "sunrise" | "download" | "menu"
   | "palette" | "eye" | "moon" | "layers" | "target" | "lock" | "unlock";
 
 const paths: Record<IconName, ReactNode> = {
@@ -17,13 +17,14 @@ const paths: Record<IconName, ReactNode> = {
   chevron: <path d="m9 18 6-6-6-6" />,
   check: <path d="m5 12 4 4L19 6" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
-  search: <><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></>,
   pin: <><path d="m16 3 5 5-4 1-3 4v5l-2 2v-7l-4-3-2 4-3-3 4-4 1-4 8 0Z" /><path d="m7 17-4 4" /></>,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   repeat: <><path d="m17 2 4 4-4 4" /><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4" /><path d="M21 13v2a3 3 0 0 1-3 3H3" /></>,
   arrow: <><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></>,
   trash: <><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></>,
-  spark: <><path d="m12 3 1.4 5.6L19 10l-5.6 1.4L12 17l-1.4-5.6L5 10l5.6-1.4L12 3Z" /><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z" /></>,
+  // Morning briefing: the sun clearing the horizon.
+  sunrise: <><path d="M3 18h18M7 18a5 5 0 0 1 10 0" /><path d="M12 4v3M5.6 9.6l1.4 1.4M18.4 9.6 17 11M2.5 14h1.5M20 14h1.5" /></>,
+  download: <><path d="M12 4v11" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" /></>,
   menu: <><path d="M4 7h16M4 12h16M4 17h16" /></>,
   palette: <><path d="M12 3a9 9 0 1 0 0 18h1.1a1.9 1.9 0 0 0 1.3-3.3 1.2 1.2 0 0 1 .8-2.1H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9Z" /><circle cx="7.5" cy="11" r=".7" /><circle cx="10" cy="7.5" r=".7" /><circle cx="15" cy="8" r=".7" /></>,
   eye: <><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></>,

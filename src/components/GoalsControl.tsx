@@ -103,7 +103,7 @@ export function GoalsControl({ goals, month, onAction, compact = false }: {
           <button className="primary-button" disabled={!title.trim() || busy}>Tambah</button>
         </form>
         {pending.length > 0 && <button className="goals-carry" onClick={() => void run("carry_goals", { from: month, to: nextMonthKey(month) })} disabled={busy}>
-          Bawa {pending.length} goal belum tercapai ke {monthName(nextMonthKey(month))} <Icon name="arrow" size={12} />
+          Bawa {pending.length} goal belum tercapai ke {monthName(nextMonthKey(month))}
         </button>}
       </div>}
     </div>

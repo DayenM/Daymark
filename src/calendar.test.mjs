@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { calendarGridDays, dayKey, groupTasksByDay, isoWeekNumber, shiftCalendarMonth } = await import("./calendar.ts");
+const { calendarGridDays, dayKey, groupTasksByDay, shiftCalendarMonth } = await import("./calendar.ts");
 
 test("calendar grid starts on Monday and always contains six complete weeks", () => {
   const days = calendarGridDays(new Date(2026, 10, 12));
@@ -31,8 +31,4 @@ test("tasks group by local due date while unscheduled and invalid dates are igno
   assert.deepEqual(grouped.get(dayKey(morning))?.map(task => task.id), ["morning", "afternoon"]);
   assert.deepEqual(grouped.get(dayKey(nextDay))?.map(task => task.id), ["next-day"]);
   assert.equal(grouped.size, 2);
-});
-
-test("ISO week number handles the start-of-year boundary", () => {
-  assert.equal(isoWeekNumber(new Date(2021, 0, 1)), 53);
 });

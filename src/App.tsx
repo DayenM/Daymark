@@ -19,7 +19,7 @@ import { applyGlassAlpha, applyTheme } from "./themes";
 
 const navigation: { key: ViewKey; label: string; icon: IconName }[] = [
   { key: "calendar", label: "Kalender", icon: "calendar" },
-  { key: "briefing", label: "Briefing", icon: "spark" },
+  { key: "briefing", label: "Briefing", icon: "sunrise" },
   { key: "today", label: "Hari ini", icon: "sun" },
   { key: "upcoming", label: "Mendatang", icon: "clock" },
   { key: "inbox", label: "Inbox", icon: "inbox" },
@@ -407,7 +407,6 @@ Belum punya cadangan? Batalkan dulu, lalu klik "Ekspor backup".`, { title: "Hapu
 
   const currentProject = snapshot.projects.find(project => project.id === projectFilter);
   const pageTitle = view === "projects" && currentProject ? currentProject.name : ({ calendar: "Kalender", briefing: "Morning Briefing", today: "Hari ini", upcoming: "Mendatang", inbox: "Inbox", projects: "Projects", notes: "Catatan", settings: "Pengaturan" } satisfies Record<ViewKey, string>)[view];
-  const pageIcon = view === "settings" ? "settings" : navigation.find(item => item.key === view)?.icon ?? "folder";
   const rootTasks = view === "today" ? topLevel([...overdueTasks, ...todayTasks, ...unscheduledTasks])
     : view === "upcoming" ? topLevel(upcomingTasks)
       : view === "inbox" ? topLevel(unscheduledTasks)
@@ -482,10 +481,11 @@ Belum punya cadangan? Batalkan dulu, lalu klik "Ekspor backup".`, { title: "Hapu
         </aside>
 
         <main className={`main-content${view === "calendar" ? " is-calendar" : ""}`}>
-          <div className="page-topline">
-            <div><p className="date-line">{readableDate()}</p><h1><span className="page-title-icon"><Icon name={pageIcon} size={18} /></span>{view === "today" ? `${greeting()}, Dayen` : pageTitle}</h1></div>
+          {/* The calendar board carries its own month heading; a second page title would only repeat it. */}
+          {view === "calendar" ? <h1 className="sr-only">Kalender</h1> : <div className="page-topline">
+            <div><p className="date-line">{readableDate()}</p><h1>{view === "today" ? greeting() : pageTitle}</h1></div>
             <div className="page-top-actions">{currentProject && view === "projects" && <button className="text-button delete-project-button" onClick={() => void deleteProject(currentProject)}><Icon name="trash" size={15} /> Hapus project</button>}<span className="task-total">{openTasks.length} tugas aktif</span></div>
-          </div>
+          </div>}
 
           {error && <div className="inline-error" role="alert"><span>{error}</span><button className="icon-button" onClick={() => setError("")} aria-label="Tutup pesan"><Icon name="close" size={14} /></button></div>}
           {notice && <div className="inline-notice" role="status"><span>{notice}</span><button className="icon-button" onClick={() => setNotice("")} aria-label="Tutup pesan"><Icon name="close" size={14} /></button></div>}
@@ -493,16 +493,15 @@ Belum punya cadangan? Batalkan dulu, lalu klik "Ekspor backup".`, { title: "Hapu
           {(view === "briefing" || (view === "today" && !snapshot.briefingAcknowledged)) && (
             <section className="briefing-panel glass-panel" aria-labelledby="briefing-heading">
               <div className="briefing-intro">
-                <div className="briefing-spark"><Icon name="spark" size={19} /></div>
-                <div><p className="eyebrow">Morning briefing</p><h2 id="briefing-heading">{snapshot.briefingAcknowledged ? "Ringkasan harianmu." : "Mulai dengan yang paling berarti."}</h2><p>Ringkasan hari ini tersimpan di perangkatmu dan siap kapan saja.</p></div>
+                <p className="eyebrow">Briefing pagi</p><h2 id="briefing-heading">{snapshot.briefingAcknowledged ? "Ringkasan harianmu." : "Mulai dengan yang paling berarti."}</h2><p>Ringkasan hari ini tersimpan di perangkatmu dan siap kapan saja.</p>
               </div>
               <div className="briefing-summary">
-                <div><strong>{overdueTasks.length.toString().padStart(2, "0")}</strong><span>belum selesai</span></div>
-                <div><strong>{todayTasks.length.toString().padStart(2, "0")}</strong><span>terjadwal hari ini</span></div>
-                <div><strong>{pinnedNotes.length.toString().padStart(2, "0")}</strong><span>catatan tersemat</span></div>
+                <div className={overdueTasks.length ? "has-overdue" : ""}><strong>{overdueTasks.length}</strong><span>belum selesai</span></div>
+                <div><strong>{todayTasks.length}</strong><span>terjadwal hari ini</span></div>
+                <div><strong>{pinnedNotes.length}</strong><span>catatan tersemat</span></div>
                 <div className="briefing-buttons">
                   {overdueTasks.length > 0 && <button className="soft-button" onClick={() => void rolloverAll()}>Pindahkan ke hari ini</button>}
-                  {snapshot.briefingAcknowledged ? <button className="primary-button" onClick={() => openView("today")}>Buka Hari ini <Icon name="arrow" size={15} /></button> : <><button className="text-button" onClick={() => void snoozeBriefing()}>Ingatkan 15 menit lagi</button><button className="primary-button" onClick={() => void acknowledgeBriefing()}>Mulai fokus <Icon name="arrow" size={15} /></button></>}
+                  {snapshot.briefingAcknowledged ? <button className="primary-button" onClick={() => openView("today")}>Buka Hari ini</button> : <><button className="text-button" onClick={() => void snoozeBriefing()}>Ingatkan 15 menit lagi</button><button className="primary-button" onClick={() => void acknowledgeBriefing()}>Mulai fokus</button></>}
                 </div>
               </div>
               {pinnedNotes.length > 0 && <div className="briefing-notes"><span className="briefing-notes-label"><Icon name="pin" size={14} /> Catatan penting</span>{pinnedNotes.slice(0, 2).map(note => <button key={note.id} className="briefing-note" onClick={() => openView("notes")}><strong>{note.title}</strong><span>{note.content || "Belum ada isi"}</span></button>)}</div>}
@@ -513,12 +512,11 @@ Belum punya cadangan? Batalkan dulu, lalu klik "Ekspor backup".`, { title: "Hapu
             <>
               <form className="task-composer glass-panel" onSubmit={submitTask}>
                 <div className="composer-main">
-                  <span className="composer-plus"><Icon name="plus" size={17} /></span>
                   <label className="composer-title-field" htmlFor="new-task-title"><span>Langkah berikutnya</span><input id="new-task-title" value={taskTitle} onChange={event => setTaskTitle(event.target.value)} placeholder={view === "inbox" ? "Catat hal yang perlu diingat…" : "Apa yang ingin kamu selesaikan?"} maxLength={240} /></label>
                   <button className="composer-submit" type="submit" disabled={!taskTitle.trim()}><Icon name="plus" size={15} /> Tambah tugas</button>
                 </div>
                 <div className="composer-options">
-                  <span className="composer-options-label"><Icon name="calendar" size={13} /> Detail opsional</span>
+                  <span className="composer-options-label">Detail opsional</span>
                   <DateTimePicker value={taskDue} onChange={setTaskDue} compact />
                   <select className="composer-priority" value={taskPriority} onChange={event => setTaskPriority(event.target.value as Priority)} aria-label="Prioritas tugas"><option value="normal">Prioritas normal</option><option value="high">Prioritas tinggi</option><option value="urgent">Mendesak</option><option value="low">Prioritas rendah</option></select>
                   {snapshot.projects.length > 0 && <select className="composer-project" value={taskProject} onChange={event => setTaskProject(event.target.value)} aria-label="Project tugas"><option value="">Tanpa project</option>{snapshot.projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</select>}
@@ -549,14 +547,12 @@ Belum punya cadangan? Batalkan dulu, lalu klik "Ekspor backup".`, { title: "Hapu
           {view === "notes" && <NotesPage notes={snapshot.quickNotes} onCreate={createQuickNote} onUpdate={updateQuickNote} onDelete={deleteQuickNote} />}
 
           {view === "settings" && <SettingsPage snapshot={snapshot} widgetTransparency={widgetTransparency} appTransparency={appTransparency} onTheme={saveTheme} onFontFamily={saveFontFamily} onTransparency={changeWidgetTransparency} onAppTransparency={changeAppTransparency} onToggleAutoStart={toggleAutoStart} onQuickCapture={() => setQuickCaptureOpen(true)} onExport={() => void exportBackup()} onImport={() => void importBackup()} onDeleteAllTasks={() => void deleteAllTasks()} />}
-
-          <footer className="app-footer"><span>Daymark menjaga data tetap lokal.</span><span>Ctrl + Shift + Y <span className="footer-separator">·</span> quick capture</span></footer>
         </main>
       </div>
 
       {editingTask && <TaskEditor key={editingTask.id} task={editingTask} projects={snapshot.projects} onClose={() => setEditingTask(null)} onSave={saveTask} onDelete={async task => { await invoke("delete_task", { id: task.id }); await refresh(); }} onCreateSubtask={addSubtask} />}
       {quickCaptureOpen && <QuickCapture onClose={() => setQuickCaptureOpen(false)} onCreate={createQuickCapture} />}
-      {projectEditorOpen && <div className="modal-scrim" role="presentation" onMouseDown={event => event.target === event.currentTarget && setProjectEditorOpen(false)}><form className="project-modal glass-panel" role="dialog" aria-modal="true" onSubmit={createProject}><div className="modal-header"><div><p className="eyebrow">Ruang terarah</p><h2>Project baru</h2></div><button type="button" className="icon-button" onClick={() => setProjectEditorOpen(false)} aria-label="Tutup"><Icon name="close" /></button></div><label className="field-label" htmlFor="project-name">Nama project</label><input id="project-name" autoFocus className="field-input" value={projectName} onChange={event => setProjectName(event.target.value)} maxLength={60} placeholder="Contoh: Peluncuran produk" /><footer className="modal-footer"><button type="button" className="text-button" onClick={() => setProjectEditorOpen(false)}>Batal</button><button className="primary-button" disabled={!projectName.trim()}>Buat project</button></footer></form></div>}
+      {projectEditorOpen && <div className="modal-scrim" role="presentation" onMouseDown={event => event.target === event.currentTarget && setProjectEditorOpen(false)} onKeyDown={event => event.key === "Escape" && setProjectEditorOpen(false)}><form className="project-modal glass-panel" role="dialog" aria-modal="true" aria-labelledby="project-modal-title" onSubmit={createProject}><div className="modal-header"><h2 id="project-modal-title">Project baru</h2><button type="button" className="icon-button" onClick={() => setProjectEditorOpen(false)} aria-label="Tutup"><Icon name="close" /></button></div><label className="field-label" htmlFor="project-name">Nama project</label><input id="project-name" autoFocus className="field-input" value={projectName} onChange={event => setProjectName(event.target.value)} maxLength={60} placeholder="Contoh: Peluncuran produk" /><footer className="modal-footer"><button type="button" className="text-button" onClick={() => setProjectEditorOpen(false)}>Batal</button><button className="primary-button" disabled={!projectName.trim()}>Buat project</button></footer></form></div>}
     </div>
   );
 }
@@ -599,36 +595,44 @@ function SettingsPage({ snapshot, widgetTransparency, appTransparency, onTheme, 
 }) {
   return (
     <div className="settings-page">
-      <section className="settings-section">
-        <div className="settings-heading"><p className="eyebrow"><Icon name="palette" size={13} />Tampilan</p><h2>Pilih suasana kerjamu.</h2><p>Perubahan langsung tersimpan di perangkat ini.</p></div>
+      <section className="settings-section" aria-labelledby="settings-look">
+        <div className="settings-heading"><h2 id="settings-look">Tampilan</h2><p>Perubahan langsung tersimpan di perangkat ini.</p></div>
         <AppearancePicker theme={snapshot.theme} fontFamily={snapshot.fontFamily} transparency={widgetTransparency} onTheme={onTheme} onFontFamily={onFontFamily} onTransparency={onTransparency} />
         <label className={`appearance-opacity app-transparency-control${snapshot.theme === "neumorphic" ? " is-disabled" : ""}`}>
           <span className="appearance-opacity-copy">
-            <span className="appearance-opacity-icon"><Icon name="layers" size={16} /></span>
-            <span><strong>Transparansi Daymark</strong><small>{snapshot.theme === "neumorphic" ? "Pilih tema Glass untuk membuka efek kaca Windows." : "Kaca buram Windows · teks tetap tajam saat latar makin tembus."}</small></span>
-            <output>{snapshot.theme === "neumorphic" ? "—" : `${appTransparency}%`}</output>
+            <span><strong>Transparansi Daymark</strong><small>{snapshot.theme === "neumorphic" ? "Pilih tema Glass untuk membuka efek kaca Windows." : "Kaca buram Windows, teks tetap tajam saat latar makin tembus."}</small></span>
+            <output>{snapshot.theme === "neumorphic" ? "Mati" : `${appTransparency}%`}</output>
           </span>
           <input type="range" min="0" max="40" step="1" value={appTransparency} aria-label="Transparansi Daymark" disabled={snapshot.theme === "neumorphic"} onChange={event => onAppTransparency(Number(event.target.value))} />
         </label>
       </section>
-      <section className="settings-section settings-card">
-        <div className="settings-card-copy"><span className="settings-icon"><Icon name="sun" /></span><div><h3>Mulai bersama Windows</h3><p>Daymark membuka briefing harian setelah kamu masuk ke Windows.</p></div></div>
-        <button role="switch" aria-checked={snapshot.autoStart} className={`switch ${snapshot.autoStart ? "on" : ""}`} onClick={onToggleAutoStart}><span /></button>
+      <section className="settings-section" aria-labelledby="settings-system">
+        <div className="settings-heading"><h2 id="settings-system">Sistem</h2></div>
+        <div className="settings-group glass-panel">
+          <div className="settings-row">
+            <div className="settings-row-copy"><h3 id="setting-autostart">Mulai bersama Windows</h3><p>Daymark terbuka di Kalender setelah kamu masuk ke Windows.</p></div>
+            <button role="switch" aria-checked={snapshot.autoStart} aria-labelledby="setting-autostart" className={`switch ${snapshot.autoStart ? "on" : ""}`} onClick={onToggleAutoStart}><span /></button>
+          </div>
+          <div className="settings-row">
+            <div className="settings-row-copy"><h3>Quick Capture</h3><p>Simpan tugas dari aplikasi mana saja dengan <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Y</kbd>.</p></div>
+            <button className="soft-button" onClick={onQuickCapture}>Coba sekarang</button>
+          </div>
+          <UpdateCard />
+        </div>
       </section>
-      <section className="settings-section settings-card">
-        <div className="settings-card-copy"><span className="settings-icon"><Icon name="spark" /></span><div><h3>Quick Capture</h3><p>Simpan tugas dari aplikasi mana saja dengan Ctrl + Shift + Y.</p></div></div>
-        <button className="soft-button" onClick={onQuickCapture}>Coba sekarang <Icon name="arrow" size={14} /></button>
+      <section className="settings-section" aria-labelledby="settings-data">
+        <div className="settings-heading"><h2 id="settings-data">Data</h2><p>Database dan catatanmu disimpan lokal di folder AppData pengguna Windows.</p></div>
+        <div className="settings-group glass-panel">
+          <div className="settings-row">
+            <div className="settings-row-copy"><h3>Backup workspace</h3><p>Ekspor salinan JSON, atau gabungkan backup dari perangkat lain.</p></div>
+            <div className="button-pair"><button className="text-button" onClick={onImport}>Impor JSON</button><button className="soft-button" onClick={onExport}>Ekspor backup</button></div>
+          </div>
+          <div className="settings-row">
+            <div className="settings-row-copy"><h3>Hapus semua tugas</h3><p>{snapshot.tasks.length ? `Menghapus permanen ${snapshot.tasks.length} tugas. Project dan Catatan tidak ikut terhapus.` : "Tidak ada tugas untuk dihapus."}</p></div>
+            <button className="soft-button danger-button" onClick={onDeleteAllTasks} disabled={snapshot.tasks.length === 0}>Hapus semua tugas</button>
+          </div>
+        </div>
       </section>
-      <section className="settings-section settings-card">
-        <div className="settings-card-copy"><span className="settings-icon"><Icon name="note" /></span><div><h3>Backup workspace</h3><p>Ekspor salinan JSON atau gabungkan backup dari perangkat lain.</p></div></div>
-        <div className="button-pair"><button className="text-button" onClick={onImport}>Impor JSON</button><button className="soft-button" onClick={onExport}>Ekspor backup</button></div>
-      </section>
-      <section className="settings-section settings-card">
-        <div className="settings-card-copy"><span className="settings-icon"><Icon name="trash" /></span><div><h3>Hapus semua tugas</h3><p>{snapshot.tasks.length ? `Menghapus permanen ${snapshot.tasks.length} tugas. Project dan Catatan tidak ikut terhapus.` : "Tidak ada tugas untuk dihapus."}</p></div></div>
-        <button className="soft-button danger-button" onClick={onDeleteAllTasks} disabled={snapshot.tasks.length === 0}>Hapus semua tugas</button>
-      </section>
-      <UpdateCard />
-      <div className="data-location"><span className="local-dot" /><div><strong>Data lokal aktif</strong><p>Database dan catatanmu disimpan di folder AppData pengguna Windows.</p></div></div>
     </div>
   );
 }
@@ -690,11 +694,11 @@ function UpdateCard() {
   const busy = status.kind === "checking" || status.kind === "installing";
 
   return (
-    <section className="settings-section settings-card">
-      <div className="settings-card-copy"><span className="settings-icon"><Icon name="repeat" /></span><div><h3>Pembaruan aplikasi{version && ` · v${version}`}</h3><p role="status" aria-live="polite">{detail}</p></div></div>
+    <div className="settings-row">
+      <div className="settings-row-copy"><h3>Pembaruan aplikasi{version && ` · v${version}`}</h3><p role="status" aria-live="polite">{detail}</p></div>
       {status.kind === "available"
-        ? <button className="soft-button" onClick={() => void install()}>Pasang &amp; mulai ulang <Icon name="arrow" size={14} /></button>
+        ? <button className="primary-button" onClick={() => void install()}>Pasang &amp; mulai ulang</button>
         : <button className="soft-button" onClick={() => void checkNow()} disabled={busy}>{status.kind === "installing" ? "Memasang…" : busy ? "Memeriksa…" : "Periksa pembaruan"}</button>}
-    </section>
+    </div>
   );
 }

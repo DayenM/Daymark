@@ -24,10 +24,9 @@ export function QuickCapture({ onClose, onCreate }: { onClose: () => void; onCre
   }
 
   return (
-    <div className="modal-scrim capture-scrim" role="presentation" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+    <div className="modal-scrim capture-scrim" role="presentation" onMouseDown={event => event.target === event.currentTarget && onClose()} onKeyDown={event => event.key === "Escape" && onClose()}>
       <section className="capture-panel glass-panel" role="dialog" aria-modal="true" aria-labelledby="capture-title">
         <header className="capture-header">
-          <div className="capture-icon"><Icon name="spark" size={20} /></div>
           <div className="capture-heading"><p className="eyebrow">Quick capture</p><h2 id="capture-title">Tangkap dulu. Rapikan nanti.</h2><p>Simpan cepat ke Inbox, lalu tambahkan detail kapan saja.</p></div>
           <button className="icon-button capture-close" onClick={onClose} aria-label="Tutup quick capture"><Icon name="close" size={17} /></button>
         </header>

@@ -861,7 +861,7 @@ export function TodayWidget() {
   function renderUpdateNotice() {
     if (!availableUpdate) return null;
     return <aside className="widget-update-banner" role="status" aria-live="polite">
-      <span className="widget-update-icon"><Icon name="spark" size={14} /></span>
+      <span className="widget-update-icon"><Icon name="download" size={14} /></span>
       <div className="widget-update-copy">
         <strong>Daymark {availableUpdate.version} tersedia</strong>
         <span>{updateError || availableUpdate.body || "Pasang pembaruan untuk mendapatkan perbaikan terbaru."}</span>
@@ -902,7 +902,7 @@ export function TodayWidget() {
         {focusTask ? <main className="widget-focus-content">
           <article className={`widget-focus-card${focusIsOverdue ? " is-overdue" : ""}`}>
             <div className="widget-focus-card-heading">
-              <span className="widget-focus-status"><Icon name={focusIsOverdue ? "clock" : "spark"} size={12} />{focusIsOverdue ? "Perlu ditinjau" : todayTasks.includes(focusTask) ? "Jadwal hari ini" : "Fokus berikutnya"}</span>
+              <span className="widget-focus-status"><Icon name={focusIsOverdue ? "clock" : "target"} size={12} />{focusIsOverdue ? "Perlu ditinjau" : todayTasks.includes(focusTask) ? "Jadwal hari ini" : "Fokus berikutnya"}</span>
               <span className={`widget-focus-priority priority-${focusTask.priority}`}>{priorityLabel[focusTask.priority]}</span>
             </div>
             <button className="widget-focus-title" onClick={() => { setEditingTask(focusTask); setEditorOpen(true); void changePanelMode("todo"); }}>{focusTask.title}</button>
@@ -911,7 +911,7 @@ export function TodayWidget() {
               <button className="widget-focus-complete" onClick={() => void completeTask(focusTask)}><Icon name="check" size={13} /> Selesai</button>
             </div>
           </article>
-        </main> : <main className="widget-focus-empty"><span className="widget-focus-empty-icon"><Icon name="spark" size={18} /></span><strong>Tidak ada tugas terbuka.</strong><button onClick={() => void changePanelMode("todo")}>Lihat ringkasan hari ini</button></main>}
+        </main> : <main className="widget-focus-empty"><span className="widget-focus-empty-icon"><Icon name="check" size={18} /></span><strong>Tidak ada tugas terbuka.</strong><button onClick={() => void changePanelMode("todo")}>Lihat ringkasan hari ini</button></main>}
       <button className="widget-resize-handle" aria-label="Ubah ukuran panel fokus" title="Seret untuk mengubah ukuran" onPointerDown={event => void startResize(event)} onPointerMove={moveResizedWindow} onPointerUp={stopResizing} onPointerCancel={stopResizing} />
       </div>
       ) : loading ? <div className="widget-panel-content"><p className="widget-loading">Menyiapkan ringkasan hari ini…</p></div> : (
@@ -962,8 +962,8 @@ export function TodayWidget() {
             onCompleteTask={task => { void completeTask(task); }}
           /> : <>
           <section className="widget-summary" aria-label="Ringkasan tugas">
-            <div className="widget-stat review-stat"><strong>{String(overdue.length).padStart(2, "0")}</strong><span>perlu ditinjau</span></div>
-            <div className="widget-stat today-stat"><strong>{String(todayTasks.length).padStart(2, "0")}</strong><span>jadwal hari ini</span></div>
+            <div className={`widget-stat review-stat${overdue.length ? " has-overdue" : ""}`}><strong>{overdue.length}</strong><span>perlu ditinjau</span></div>
+            <div className="widget-stat today-stat"><strong>{todayTasks.length}</strong><span>jadwal hari ini</span></div>
           </section>
 
           <section className="widget-progress" aria-label="Progress hari ini">
@@ -1021,9 +1021,8 @@ function WidgetTask({ task, projects, overdue = false, onComplete, onEdit }: { t
     ? `${new Date(task.dueAt).toLocaleDateString("id-ID", { day: "numeric", month: "short" })} · ${timeLabel(task.dueAt)}`
     : task.dueAt ? timeLabel(task.dueAt) : "Belum dijadwalkan";
   return (
-    <article className={`widget-task${overdue ? " overdue" : ""}`}>
+    <article className={`widget-task priority-${task.priority}${overdue ? " overdue" : ""}`}>
       <button className="task-check" aria-label={`Selesaikan: ${task.title}`} title="Tandai selesai" onClick={() => onComplete(task)} />
-      <span className={`widget-priority priority-${task.priority}`} />
       <div><button className="widget-task-title" onClick={onEdit}>{task.title}</button><span>{overdue ? `Lewat · ${due}` : due} · {project}</span></div>
     </article>
   );
