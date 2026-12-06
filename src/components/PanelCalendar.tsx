@@ -73,7 +73,7 @@ export function PanelCalendar({ tasks, goals, onGoalAction, selectedDate, today,
         <header className="widget-calendar-month-heading">
           <strong>{monthLabel}</strong>
           <GoalsControl goals={goals} month={monthKey(selectedDate)} onAction={onGoalAction} compact />
-          <div>
+          <div className="widget-calendar-nav">
             {selectedKey !== today && <button className="widget-calendar-today" onClick={() => onSelectDate(new Date())} title="Kembali ke hari ini">Hari ini</button>}
             <button onClick={() => onSelectDate(shiftCalendarMonth(selectedDate, -1))} aria-label="Bulan sebelumnya" title="Bulan sebelumnya">
               <Icon name="chevron" size={14} className="widget-calendar-chevron previous" />
